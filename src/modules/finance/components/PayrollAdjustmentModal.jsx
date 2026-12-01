@@ -39,13 +39,31 @@ const PayrollAdjustmentModal = ({
   const activeDays = parseFloat(record.active_days || workingDays);
   const paidLeaves = parseFloat(record.paid_leaves || 0);
   const unpaidLeaves = parseFloat(record.unpaid_leaves || 0);
-  const attendancePresent = record.attendance_present_days !== null && record.attendance_present_days !== undefined
-    ? parseFloat(record.attendance_present_days)
-    : Math.max(0, activeDays - unpaidLeaves);
+  const savedDaysAdj = parseFloat(record.days_adjustment || 0);
 
-  const baseWorkedDays = attendancePresent + paidLeaves;
-  const daysAdjNum = parseFloat(daysAdjustment || 0);
-  const bonusNum = parseFloat(bonusAmount || 0);
+  const parsedBackendWorkedDays = parseFloat(record.worked_days);
+  const hasBackendWorkedDays =
+    record.worked_days !== undefined &&
+    record.worked_days !== null &&
+    record.worked_days !== '' &&
+    Number.isFinite(parsedBackendWorkedDays);
+
+  const parsedAttendancePresent = parseFloat(record.attendance_present_days);
+  const hasAttendancePresent =
+    record.attendance_present_days !== undefined &&
+    record.attendance_present_days !== null &&
+    record.attendance_present_days !== '' &&
+    Number.isFinite(parsedAttendancePresent);
+
+  // Derive pre-adjustment payable days from backend worked_days (or bounded fallback) without exceeding activeDays
+  const baseWorkedDays = hasBackendWorkedDays
+    ? Math.min(activeDays, Math.max(0, parsedBackendWorkedDays - savedDaysAdj))
+    : hasAttendancePresent
+      ? Math.min(activeDays, Math.max(0, parsedAttendancePresent + paidLeaves))
+      : Math.max(0, activeDays - unpaidLeaves);
+
+  const daysAdjNum = parseFloat(daysAdjustment) || 0;
+  const bonusNum = parseFloat(bonusAmount) || 0;
   const targetWorkedDays = Math.max(0, baseWorkedDays + daysAdjNum);
   const perDayRate = workingDays > 0 ? (baseSalary / workingDays) : 0;
   const estimatedSalary = Math.max(0, (targetWorkedDays * perDayRate) + bonusNum);
