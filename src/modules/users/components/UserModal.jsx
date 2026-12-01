@@ -103,7 +103,18 @@ const UserModal = ({
         { key: "view", label: "View Finance Hub" },
         { key: "invoices.create", label: "Generate Invoices" },
         { key: "expenses.create", label: "Log Expenses" },
-        { key: "payroll.manage", label: "Create Payroll" },
+      ],
+    },
+    {
+      id: "payroll",
+      label: "Payroll",
+      icon: <Wallet className="w-5 h-5 text-emerald-500" />,
+      description: "Employee monthly payroll runs, salary calculations, and payslips.",
+      actions: [
+        { key: "view", label: "View Payroll Runs" },
+        { key: "manage", label: "Generate & Manage Payroll" },
+        { key: "adjust", label: "Adjust Salary & Bonus" },
+        { key: "payslips.send", label: "Send Payslips" },
       ],
     },
     {
