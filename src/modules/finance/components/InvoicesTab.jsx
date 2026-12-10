@@ -4,7 +4,7 @@ import PremiumCard from '../../../components/ui/PremiumCard';
 import Table, { TableHeader, TableRow, TableHead, TableCell } from '../../../components/ui/Table';
 import Badge from '../../../components/ui/Badge';
 import Skeleton from '../../../components/ui/Skeleton';
-import { Search, FileText, CheckCircle2, Mail, Loader2, ArrowUpRight, ArrowDownLeft, Eye, Clock, ChevronDown, Building2, MoreVertical, Copy } from 'lucide-react';
+import { Search, FileText, CheckCircle2, Mail, Loader2, ArrowUpRight, ArrowDownLeft, Eye, Clock, ChevronDown, Building2, MoreVertical, Copy, Download, FileArchive } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { hasPermission } from '../../../utils/permissionUtils';
 import InvoiceStatusModal from './InvoiceStatusModal';
@@ -32,6 +32,8 @@ const InvoicesTab = ({
   fetchInvoices
 }) => {
   const [generatingPdfId, setGeneratingPdfId] = React.useState(null);
+  const [invoiceScopeFilter, setInvoiceScopeFilter] = React.useState('All');
+  const [exportingFormat, setExportingFormat] = React.useState(null);
   const [activeMenuInvoice, setActiveMenuInvoice] = React.useState(null);
   const [menuCoords, setMenuCoords] = React.useState(null);
   const menuRef = React.useRef(null);
@@ -116,6 +118,80 @@ const InvoicesTab = ({
     }
   };
 
+  const getInvoiceScope = (inv) => {
+    if (inv.scope) return inv.scope;
+    const currency = (inv.currency || '').toUpperCase();
+    const country = (inv.client_country || '').trim().toLowerCase();
+    return (currency === 'INR' || country === 'india') ? 'Domestic' : 'International';
+  };
+
+  const handleExportInvoices = async (format) => {
+    if (filteredInvoices.length === 0) {
+      toast.error('No invoices match the current filters to download.');
+      return;
+    }
+
+    setExportingFormat(format);
+    let blobUrl = null;
+    try {
+      const params = {
+        format,
+        type: invoiceTypeFilter,
+        status: invoiceStatusFilter,
+        scope: invoiceScopeFilter,
+      };
+      if (yearFilter && yearFilter !== 'All') params.year = yearFilter;
+      if (monthFilter && monthFilter !== 'All') params.month = monthFilter;
+      if (dateFilter) params.date = dateFilter;
+      if (invoiceSearch && invoiceSearch.trim()) params.search = invoiceSearch.trim();
+
+      const res = await axios.get('/finance/invoices/export', {
+        params,
+        responseType: 'blob'
+      });
+
+      const disposition = res.headers?.['content-disposition'] || '';
+      const match = disposition.match(/filename="?([^"]+)"?/i);
+      const fallbackExt = format === 'csv' ? 'csv' : 'zip';
+      const filename = match?.[1] || `invoices_export.${fallbackExt}`;
+
+      blobUrl = window.URL.createObjectURL(res.data instanceof Blob ? res.data : new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      toast.success(
+        format === 'csv'
+          ? `Downloaded CSV (${filteredInvoices.length} invoices)`
+          : `Downloaded ZIP with CSV & PDFs (${filteredInvoices.length} invoices)`
+      );
+    } catch (err) {
+      let errorMsg = `Failed to export invoices (${format.toUpperCase()})`;
+      const errData = err.response?.data;
+      if (errData instanceof Blob) {
+        try {
+          const text = await errData.text();
+          const parsed = JSON.parse(text);
+          if (parsed?.message) errorMsg = parsed.message;
+        } catch {
+          // Keep fallback error message if response is not JSON
+        }
+      } else if (errData?.message) {
+        errorMsg = errData.message;
+      }
+      toast.error(errorMsg);
+    } finally {
+      if (blobUrl) {
+        const urlToRevoke = blobUrl;
+        setTimeout(() => window.URL.revokeObjectURL(urlToRevoke), 1000);
+      }
+      setExportingFormat(null);
+    }
+  };
+
   const filteredInvoices = (invoices || []).filter(inv => {
     const rawDate = inv.invoice_date || inv.created_at;
     const invDateObj = rawDate ? new Date(rawDate) : null;
@@ -132,12 +208,13 @@ const InvoicesTab = ({
 
     const matchesStatus = invoiceStatusFilter === 'All' || inv.status === invoiceStatusFilter;
     const matchesType = invoiceTypeFilter === 'All' || inv.type === invoiceTypeFilter;
+    const matchesScope = invoiceScopeFilter === 'All' || getInvoiceScope(inv) === invoiceScopeFilter;
 
     const matchesYear = !invDateObj || yearFilter === 'All' || invDateObj.getFullYear() === Number(yearFilter);
     const matchesMonth = !invDateObj || monthFilter === 'All' || (invDateObj.getMonth() + 1) === Number(monthFilter);
     const matchesDate = !dateFilter || (rawDate && String(rawDate).startsWith(dateFilter));
 
-    return matchesSearch && matchesStatus && matchesType && matchesYear && matchesMonth && matchesDate;
+    return matchesSearch && matchesStatus && matchesType && matchesScope && matchesYear && matchesMonth && matchesDate;
   });
 
   const resolveFileUrl = (url) => {
@@ -156,9 +233,9 @@ const InvoicesTab = ({
   const inboundCount = invoices.filter(i => i.type === 'Inbound').length;
 
   return (
-    <PremiumCard 
-      title="Invoice Management" 
-      subtitle={`Tracking ${invoices.length} billing records.`} 
+    <PremiumCard
+      title="Invoice Management"
+      subtitle={`Tracking ${invoices.length} billing records.`}
       icon={FileText}
       headerClassName="border-b-0 pb-2"
       className="animate-in fade-in slide-in-from-bottom-2 duration-300"
@@ -185,11 +262,20 @@ const InvoicesTab = ({
             <option value="Overdue">Overdue</option>
             <option value="Cancelled">Cancelled</option>
           </select>
+          <select
+            value={invoiceScopeFilter}
+            onChange={(e) => setInvoiceScopeFilter(e.target.value)}
+            className="text-xs rounded-lg border border-slate-200 py-2 focus:ring-primary-500 cursor-pointer"
+          >
+            <option value="All">All Regions</option>
+            <option value="Domestic">Domestic</option>
+            <option value="International">International</option>
+          </select>
         </div>
       }
     >
       <div className="flex-grow">
-        {/* Inbound / Outbound View Tabs */}
+        {/* Inbound / Outbound View Tabs & Export Actions */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-6 pt-1 pb-2">
           <div className="flex items-center gap-2 flex-wrap">
             {[
@@ -211,8 +297,8 @@ const InvoicesTab = ({
                   }}
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] border cursor-pointer shadow-2xs",
-                    isActive 
-                      ? "bg-white text-slate-900 border-slate-400 font-bold shadow-xs ring-1 ring-slate-300/40" 
+                    isActive
+                      ? "bg-white text-slate-900 border-slate-400 font-bold shadow-xs ring-1 ring-slate-300/40"
                       : "bg-white text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50"
                   )}
                 >
@@ -232,6 +318,36 @@ const InvoicesTab = ({
                 </button>
               );
             })}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={exportingFormat !== null}
+              onClick={() => handleExportInvoices('csv')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
+              title="Download filtered invoices as CSV"
+            >
+              {exportingFormat === 'csv' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-slate-600" />
+              )}
+              <span>CSV ({filteredInvoices.length})</span>
+            </button>
+            <button
+              type="button"
+              disabled={exportingFormat !== null}
+              onClick={() => handleExportInvoices('zip')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
+              title="Download filtered invoices as ZIP (CSV + PDFs)"
+            >
+              {exportingFormat === 'zip' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+              ) : (
+                <FileArchive className="w-3.5 h-3.5 text-blue-600" />
+              )}
+              <span>ZIP ({filteredInvoices.length})</span>
+            </button>
           </div>
         </div>
         {isRefreshing ? (
@@ -281,17 +397,27 @@ const InvoicesTab = ({
                     <TableRow key={inv.id} className="group hover:bg-slate-50/60 transition-colors border-b border-slate-100 last:border-b-0">
                       {/* TYPE */}
                       <TableCell className="py-4 px-4 whitespace-nowrap">
-                        {inv.type === 'Outbound' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-2xs">
-                            <ArrowUpRight className="w-3 h-3 text-blue-600" />
-                            <span>Outbound</span>
+                        <div className="flex flex-col items-start gap-1">
+                          {inv.type === 'Outbound' ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-2xs">
+                              <ArrowUpRight className="w-3 h-3 text-blue-600" />
+                              <span>Outbound</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60 shadow-2xs">
+                              <ArrowDownLeft className="w-3 h-3 text-amber-600" />
+                              <span>Inbound</span>
+                            </span>
+                          )}
+                          <span className={cn(
+                            "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
+                            getInvoiceScope(inv) === 'Domestic'
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
+                              : "bg-indigo-50 text-indigo-700 border-indigo-200/70"
+                          )}>
+                            {getInvoiceScope(inv)}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60 shadow-2xs">
-                            <ArrowDownLeft className="w-3 h-3 text-amber-600" />
-                            <span>Inbound</span>
-                          </span>
-                        )}
+                        </div>
                       </TableCell>
 
                       {/* INVOICE # */}
@@ -448,8 +574,8 @@ const InvoicesTab = ({
                                   inv.status === 'Paid'
                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/80 focus:ring-emerald-500/30"
                                     : inv.status === 'Overdue'
-                                    ? "bg-rose-50 text-rose-700 border-rose-200/80 hover:bg-rose-100/80 focus:ring-rose-500/30"
-                                    : "bg-amber-50 text-amber-700 border-amber-200/80 hover:bg-amber-100/80 focus:ring-amber-500/30"
+                                      ? "bg-rose-50 text-rose-700 border-rose-200/80 hover:bg-rose-100/80 focus:ring-rose-500/30"
+                                      : "bg-amber-50 text-amber-700 border-amber-200/80 hover:bg-amber-100/80 focus:ring-amber-500/30"
                                 )}
                               >
                                 <option value="Unpaid">Unpaid</option>
@@ -468,10 +594,10 @@ const InvoicesTab = ({
                               inv.status === 'Paid'
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
                                 : inv.status === 'Overdue'
-                                ? "bg-rose-50 text-rose-700 border-rose-200/80"
-                                : inv.status === 'Cancelled'
-                                ? "bg-slate-100 text-slate-600 border-slate-200"
-                                : "bg-amber-50 text-amber-700 border-amber-200/80"
+                                  ? "bg-rose-50 text-rose-700 border-rose-200/80"
+                                  : inv.status === 'Cancelled'
+                                    ? "bg-slate-100 text-slate-600 border-slate-200"
+                                    : "bg-amber-50 text-amber-700 border-amber-200/80"
                             )}>
                               {inv.status === 'Paid' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                               <span>{inv.status}</span>
@@ -514,15 +640,15 @@ const InvoicesTab = ({
         )}
       </div>
 
-      <InvoiceStatusModal 
+      <InvoiceStatusModal
         isOpen={statusModal.isOpen}
         onClose={() => setStatusModal({ ...statusModal, isOpen: false })}
         invoiceNumber={statusModal.invoice?.invoice_number}
         currentStatus={statusModal.invoice?.status}
         targetStatus={statusModal.targetStatus}
         onConfirm={async (data) => {
-           await updateStatus(statusModal.invoice.id, data);
-           setStatusModal({ isOpen: false, invoice: null, targetStatus: '' });
+          await updateStatus(statusModal.invoice.id, data);
+          setStatusModal({ isOpen: false, invoice: null, targetStatus: '' });
         }}
       />
 
