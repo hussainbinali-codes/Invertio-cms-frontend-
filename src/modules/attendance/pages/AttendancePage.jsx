@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import axios from "../../../api/axios";
 import {
@@ -202,14 +202,18 @@ const AttendancePage = () => {
   const [attendance, setAttendance] = useState([]);
   const [allLeaves, setAllLeaves] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [holidays, setHolidays] = useState([]);
+
+
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(canViewAll ? "all" : "my");
   const [loading, setLoading] = useState(true);
   const [fetchingLogs, setFetchingLogs] = useState(false);
-  const [holidays, setHolidays] = useState([]);
   const [selectedDay, setSelectedDay] = useState(null); // for mobile tap-to-expand detail
   const [openInfo, setOpenInfo] = useState(null); // { dateKey, rect, type, ... }
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'present' | 'absent' | 'leave' | 'holiday'
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
+
+
 
   useEffect(() => {
     const fetchProfileData = async () => {
@@ -334,6 +338,25 @@ const AttendancePage = () => {
     return typeof dbDateStr === "string" ? dbDateStr.split("T")[0] : "";
   };
 
+
+  // Precompute holiday dates for faster lookup
+  const holidayLookup = useMemo(() => {
+    return new Set(
+      holidays.map((holiday) => parseDbDateKey(holiday.date))
+    );
+  }, [holidays]);
+
+  // Precompute employee joining dates
+  const employeeJoiningLookup = useMemo(() => {
+    return new Map(
+      employees.map((employee) => [
+        employee.user_id,
+        employee.joining_date
+          ? parseDbDateKey(employee.joining_date)
+          : null,
+      ])
+    );
+  }, [employees]);
   const getLeaveForDay = (dateKey, userId = null) => {
     if (!allLeaves || allLeaves.length === 0) return null;
     return allLeaves.find((leave) => {
@@ -371,7 +394,7 @@ const AttendancePage = () => {
       const dateKey = formatDateKey(new Date(selectedYear, selectedMonth, day));
       const dayOfWeek = new Date(selectedYear, selectedMonth, day).getDay();
       const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const isHoliday = holidays.some(h => parseDbDateKey(h.date) === dateKey);
+      const isHoliday = holidayLookup.has(dateKey);
 
       if (isWeekend || isHoliday) continue;
 
@@ -420,8 +443,7 @@ const AttendancePage = () => {
     if (paidDaysUsed < 1) {
       let empJoiningKey = null;
       if (empId) {
-        const empObj = employees.find(e => e.user_id === empId);
-        empJoiningKey = empObj?.joining_date ? parseDbDateKey(empObj.joining_date) : null;
+        empJoiningKey = employeeJoiningLookup.get(empId) || null;
       } else {
         empJoiningKey = activeJoiningDateKey;
       }
@@ -437,7 +459,7 @@ const AttendancePage = () => {
 
         const dayOfWeek = new Date(selectedYear, selectedMonth, day).getDay();
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const isHoliday = holidays.some(h => parseDbDateKey(h.date) === dateKey);
+        const isHoliday = holidayLookup.has(dateKey);
         if (isWeekend || isHoliday) continue;
 
         // If this day already had an applied leave, skip
@@ -467,9 +489,50 @@ const AttendancePage = () => {
     return classification;
   };
 
+
   const getDaysInMonth = (month, year) => {
     return new Date(year, month + 1, 0).getDate();
   };
+
+
+  // Cache monthly leave classifications
+  const todayKey = getKolkataToday();
+
+  const monthlyLeaveClassificationLookup = useMemo(() => {
+    const lookup = new Map();
+
+    if (selectedEmployeeId === "all") {
+      employees.forEach((emp) => {
+        lookup.set(
+          emp.user_id,
+          getMonthLeaveClassification(emp.user_id)
+        );
+      });
+    } else {
+      const targetUserId =
+        selectedEmployeeId === "my" ? null : selectedEmployeeId;
+
+      lookup.set(
+        targetUserId,
+        getMonthLeaveClassification(targetUserId)
+      );
+    }
+
+    return lookup;
+  }, [
+    selectedMonth,
+    selectedYear,
+    selectedEmployeeId,
+    employees,
+    attendance,
+    allLeaves,
+    holidays,
+    holidayLookup,
+    employeeJoiningLookup,
+    activeJoiningDateKey,
+    todayKey,
+  ]);
+
 
   const getFirstDayOfMonth = (month, year) => {
     return new Date(year, month, 1).getDay();
@@ -555,7 +618,7 @@ const AttendancePage = () => {
       const isHolidayToday = holidays.some(h => parseDbDateKey(h.date) === todayStr);
 
       employees.forEach(emp => {
-        const empLeaveMap = getMonthLeaveClassification(emp.user_id);
+        const empLeaveMap = monthlyLeaveClassificationLookup.get(emp.user_id) || {};
         const empJoiningKey = emp.joining_date ? parseDbDateKey(emp.joining_date) : null;
 
         // Calculate Today's counts for active employees
@@ -580,7 +643,7 @@ const AttendancePage = () => {
 
           const dayOfWeek = new Date(selectedYear, selectedMonth, day).getDay();
           const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-          const isHoliday = holidays.some(h => parseDbDateKey(h.date) === dateKey);
+          const isHoliday = holidayLookup.has(dateKey);
 
           if (!isWeekend && !isHoliday) {
             totalPossibleDays++;
@@ -632,7 +695,8 @@ const AttendancePage = () => {
       let absentCount = 0;
       let leaveCount = 0;
       const targetUserId = selectedEmployeeId === "my" ? null : selectedEmployeeId;
-      const leaveMap = getMonthLeaveClassification(targetUserId);
+      const leaveMap =
+        monthlyLeaveClassificationLookup.get(targetUserId) || {};
 
       for (let day = 1; day <= totalDays; day++) {
         const dateKey = formatDateKey(new Date(selectedYear, selectedMonth, day));
@@ -643,7 +707,7 @@ const AttendancePage = () => {
 
         const dayOfWeek = new Date(selectedYear, selectedMonth, day).getDay();
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const isHoliday = holidays.some(h => parseDbDateKey(h.date) === dateKey);
+        const isHoliday = holidayLookup.has(dateKey);
 
         const isPresent = attendance.some(a => parseDbDateKey(a.date) === dateKey);
         const leaveInfo = leaveMap[dateKey];
@@ -945,7 +1009,7 @@ const AttendancePage = () => {
         const empJoiningKey = emp.joining_date ? parseDbDateKey(emp.joining_date) : null;
         if (empJoiningKey && dateKey < empJoiningKey) return;
 
-        const empLeaveMap = getMonthLeaveClassification(emp.user_id);
+        const empLeaveMap = monthlyLeaveClassificationLookup.get(emp.user_id) || {};
         const empAtt = attendance.find(a => a.user_id === emp.user_id && parseDbDateKey(a.date) === dateKey);
         const leaveInfo = empLeaveMap[dateKey];
 
@@ -971,7 +1035,8 @@ const AttendancePage = () => {
     } else {
       const targetUserId = selectedEmployeeId === "my" ? null : selectedEmployeeId;
       const attRecord = attendance.find(a => parseDbDateKey(a.date) === dateKey);
-      const leaveMap = getMonthLeaveClassification(targetUserId);
+      const leaveMap =
+        monthlyLeaveClassificationLookup.get(targetUserId) || {};
       const leaveInfo = leaveMap[dateKey];
       const dayLeave = leaveInfo?.dayLeave;
       const isPaidLeave = leaveInfo?.isPaid;
@@ -1295,7 +1360,7 @@ const AttendancePage = () => {
 
                   if (d.isCurrentMonth) {
                     employees.forEach(emp => {
-                      const empLeaveMap = getMonthLeaveClassification(emp.user_id);
+                      const empLeaveMap = monthlyLeaveClassificationLookup.get(emp.user_id) || {};
                       const empAtt = attendance.find(a => a.user_id === emp.user_id && parseDbDateKey(a.date) === dateKey);
                       const leaveInfo = empLeaveMap[dateKey];
 
@@ -1499,7 +1564,8 @@ const AttendancePage = () => {
                 } else {
                   const targetUserId = selectedEmployeeId === "my" ? null : selectedEmployeeId;
                   const attRecord = attendance.find(a => parseDbDateKey(a.date) === dateKey);
-                  const leaveMap = getMonthLeaveClassification(targetUserId);
+                  const leaveMap =
+                    monthlyLeaveClassificationLookup.get(targetUserId) || {};
                   const leaveInfo = leaveMap[dateKey];
                   const dayLeave = leaveInfo?.dayLeave;
                   const isPaidLeave = leaveInfo?.isPaid;
