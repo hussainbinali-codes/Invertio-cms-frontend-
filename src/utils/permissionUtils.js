@@ -29,6 +29,11 @@ export const hasPermission = (module, action = null) => {
             return !!user.pages?.[module];
         }
 
+        // Match backend rbacMiddleware: if the module's page toggle is OFF, actions are denied
+        if (!user.pages?.[module]) {
+            return false;
+        }
+
         // Payroll action permissions
         if (module === 'finance' && action.startsWith('payroll')) {
             return !!user.modules?.finance?.[action];

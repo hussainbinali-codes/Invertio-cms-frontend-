@@ -9,9 +9,14 @@ const ProtectedRoute = ({ permission }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Permission check
-  if (permission && !hasPermission(permission)) {
-    return <Navigate to="/access-denied" replace />;
+  // Permission check (supports single string or array of allowed permissions)
+  if (permission) {
+    const allowed = Array.isArray(permission)
+      ? permission.some((p) => hasPermission(p))
+      : hasPermission(permission);
+    if (!allowed) {
+      return <Navigate to="/access-denied" replace />;
+    }
   }
 
   return <Outlet />; // Will render the nested components

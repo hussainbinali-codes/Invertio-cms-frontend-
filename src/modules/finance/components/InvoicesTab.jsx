@@ -31,6 +31,14 @@ const InvoicesTab = ({
   dateFilter = '',
   fetchInvoices
 }) => {
+  const hasStandaloneInvoices = hasPermission('invoices');
+  const canDownloadInvoices = hasStandaloneInvoices
+    ? hasPermission('invoices', 'download')
+    : hasPermission('finance', 'view');
+  const canEditInvoices = hasStandaloneInvoices
+    ? hasPermission('invoices', 'edit')
+    : (hasPermission('finance', 'invoices.edit') || hasPermission('finance', 'invoices.create'));
+
   const [generatingPdfId, setGeneratingPdfId] = React.useState(null);
   const [invoiceScopeFilter, setInvoiceScopeFilter] = React.useState('All');
   const [exportingFormat, setExportingFormat] = React.useState(null);
@@ -319,36 +327,38 @@ const InvoicesTab = ({
               );
             })}
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              disabled={exportingFormat !== null}
-              onClick={() => handleExportInvoices('csv')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
-              title="Download filtered invoices as CSV"
-            >
-              {exportingFormat === 'csv' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
-              ) : (
-                <Download className="w-3.5 h-3.5 text-slate-600" />
-              )}
-              <span>CSV ({filteredInvoices.length})</span>
-            </button>
-            <button
-              type="button"
-              disabled={exportingFormat !== null}
-              onClick={() => handleExportInvoices('zip')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
-              title="Download filtered invoices as ZIP (CSV + PDFs)"
-            >
-              {exportingFormat === 'zip' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-              ) : (
-                <FileArchive className="w-3.5 h-3.5 text-blue-600" />
-              )}
-              <span>ZIP ({filteredInvoices.length})</span>
-            </button>
-          </div>
+          {canDownloadInvoices && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                disabled={exportingFormat !== null}
+                onClick={() => handleExportInvoices('csv')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
+                title="Download filtered invoices as CSV"
+              >
+                {exportingFormat === 'csv' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-slate-600" />
+                )}
+                <span>CSV ({filteredInvoices.length})</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingFormat !== null}
+                onClick={() => handleExportInvoices('zip')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-300 disabled:opacity-50 cursor-pointer transition-all shadow-2xs"
+                title="Download filtered invoices as ZIP (CSV + PDFs)"
+              >
+                {exportingFormat === 'zip' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                ) : (
+                  <FileArchive className="w-3.5 h-3.5 text-blue-600" />
+                )}
+                <span>ZIP ({filteredInvoices.length})</span>
+              </button>
+            </div>
+          )}
         </div>
         {isRefreshing ? (
           <div className="divide-y divide-slate-100">
@@ -549,7 +559,7 @@ const InvoicesTab = ({
                       {/* STATUS */}
                       <TableCell className="py-4 px-4 whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1">
-                          {hasPermission('finance', 'invoices.edit') && inv.status !== 'Cancelled' ? (
+                          {canEditInvoices && inv.status !== 'Cancelled' ? (
                             <div className="relative inline-flex items-center">
                               <select
                                 value={inv.status}
@@ -688,7 +698,7 @@ const InvoicesTab = ({
                 )}
 
                 {/* Generate PDF for Outbound (if PDF not yet generated) */}
-                {activeMenuInvoice.type === 'Outbound' && !invPdfUrl && (
+                {canDownloadInvoices && activeMenuInvoice.type === 'Outbound' && !invPdfUrl && (
                   <button
                     type="button"
                     disabled={generatingPdfId === activeMenuInvoice.id}

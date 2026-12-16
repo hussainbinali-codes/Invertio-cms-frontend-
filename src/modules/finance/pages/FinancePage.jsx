@@ -666,9 +666,30 @@ const TabLoader = () => (
 
 const FinancePage = () => {
   const navigate = useNavigate();
+  const [, setPermSyncTick] = useState(0);
+  useEffect(() => {
+    const onPermsUpdated = () => setPermSyncTick((t) => t + 1);
+    window.addEventListener('permissions-updated', onPermsUpdated);
+    return () => window.removeEventListener('permissions-updated', onPermsUpdated);
+  }, []);
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isSuperAdmin = user.role_name === 'Super Admin';
-  const [activeView, setActiveView] = useState(isSuperAdmin ? 'Overview' : 'Invoices'); // 'Overview', 'Invoices', 'Expenses', 'Payroll'
+  const userRole = (user.role_name || user.role || '').toLowerCase();
+  const isSuperAdmin = userRole === 'super admin';
+  const isAdminRole = isSuperAdmin || userRole === 'admin' || userRole === 'administrator';
+  const hasFullFinance = isAdminRole || hasPermission('finance', 'view');
+  const canViewOverview = isSuperAdmin || hasPermission('overview', 'view') || hasPermission('overview');
+  const canViewInvoicesTab = hasFullFinance || hasPermission('invoices', 'view') || hasPermission('invoices');
+  const canViewExpensesTab = hasFullFinance;
+  const canViewPayrollTab = isAdminRole || hasPermission('payroll', 'view') || hasPermission('payroll');
+  const defaultActiveView = canViewOverview
+    ? 'Overview'
+    : canViewInvoicesTab
+      ? 'Invoices'
+      : canViewPayrollTab
+        ? 'Payroll'
+        : 'Expenses';
+
+  const [activeView, setActiveView] = useState(defaultActiveView); // 'Overview', 'Invoices', 'Expenses', 'Payroll'
   const [reportData, setReportData] = useState({ consolidated: {}, byCurrency: {} });
   const [invoices, setInvoices] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -797,7 +818,7 @@ const FinancePage = () => {
   }, [selectedCurrency, reportData]);
 
   const fetchFinanceData = async (start = startDateFilter, end = endDateFilter, silent = false) => {
-    if (!isSuperAdmin) return;
+    if (!canViewOverview) return;
     if (!silent) setIsRefreshing(true);
     try {
       let startDate = start;
@@ -829,7 +850,7 @@ const FinancePage = () => {
       const res = await axios.get('/finance/invoices');
       setInvoices(res.data.data || []);
     } catch (err) {
-      if (!silent) toast.error('Failed to fetch invoices');
+      if (!silent && err.response?.status !== 403) toast.error('Failed to fetch invoices');
     } finally {
       if (!silent) setIsRefreshing(false);
     }
@@ -841,7 +862,7 @@ const FinancePage = () => {
       const res = await axios.get('/finance/expenses');
       setExpenses(res.data.data || []);
     } catch (err) {
-      if (!silent) toast.error('Failed to fetch expenses');
+      if (!silent && err.response?.status !== 403) toast.error('Failed to fetch expenses');
     } finally {
       if (!silent) setIsRefreshing(false);
     }
@@ -853,23 +874,35 @@ const FinancePage = () => {
       const res = await axios.get('/finance/payroll/batches');
       setPayrollBatches(res.data.data || []);
     } catch (err) {
-      if (!silent) toast.error('Failed to fetch payroll runs');
+      if (!silent && err.response?.status !== 403) toast.error('Failed to fetch payroll runs');
     } finally {
       if (!silent) setIsRefreshing(false);
     }
   };
 
   const loadActiveTabData = React.useCallback((view = activeView, silent = false) => {
-    if (view === 'Overview') {
+    if (view === 'Overview' && canViewOverview) {
       fetchFinanceData(startDateFilter, endDateFilter, silent);
-    } else if (view === 'Invoices') {
+    } else if (view === 'Invoices' && canViewInvoicesTab) {
       fetchInvoices(silent);
-    } else if (view === 'Expenses') {
+    } else if (view === 'Expenses' && canViewExpensesTab) {
       fetchExpenses(silent);
-    } else if (view === 'Payroll') {
+    } else if (view === 'Payroll' && canViewPayrollTab) {
       fetchPayrollBatches(silent);
     }
-  }, [activeView, startDateFilter, endDateFilter, isSuperAdmin]);
+  }, [activeView, startDateFilter, endDateFilter, canViewOverview, canViewInvoicesTab, canViewExpensesTab, canViewPayrollTab]);
+
+  useEffect(() => {
+    const isCurrentViewAllowed =
+      (activeView === 'Overview' && canViewOverview) ||
+      (activeView === 'Invoices' && canViewInvoicesTab) ||
+      (activeView === 'Expenses' && canViewExpensesTab) ||
+      (activeView === 'Payroll' && canViewPayrollTab);
+
+    if (!isCurrentViewAllowed && defaultActiveView !== activeView) {
+      setActiveView(defaultActiveView);
+    }
+  }, [activeView, canViewOverview, canViewInvoicesTab, canViewExpensesTab, canViewPayrollTab, defaultActiveView]);
 
   const handleTabSelect = (tabId) => {
     setIsRefreshing(true);
@@ -878,17 +911,19 @@ const FinancePage = () => {
   };
 
   useEffect(() => {
-    if (!hasPermission('finance', 'view')) {
+    if (!canViewOverview && !canViewInvoicesTab && !canViewExpensesTab && !canViewPayrollTab) {
       toast.error("Access Denied: You do not have permissions to access the Finance module.");
       navigate('/dashboard');
       return;
     }
-    if (isSuperAdmin) {
+    if (canViewOverview) {
       fetchFinanceData(startDateFilter, endDateFilter);
     } else {
       setLoading(false);
     }
-    fetchAuxData();
+    if (canCreateInvoices || canCreateExpenses) {
+      fetchAuxData();
+    }
   }, [startDateFilter, endDateFilter]);
 
   // Load the respective API immediately whenever the active tab changes
@@ -1014,13 +1049,20 @@ const FinancePage = () => {
     }
   };
 
+  const canCreateExpenses = canViewExpensesTab && hasPermission('finance', 'expenses.create');
+  const canCreateInvoices = canViewInvoicesTab && (hasPermission('invoices') ? hasPermission('invoices', 'create') : hasPermission('finance', 'invoices.create'));
+
   const fetchAuxData = async () => {
     try {
+      const canFetchClients = isAdminRole || hasPermission('clients', 'view');
+      const canFetchProjects = isAdminRole || hasPermission('projects', 'view');
+      const canFetchUsers = isAdminRole || hasPermission('users', 'view');
+
       const [cRes, pRes, uRes, catRes] = await Promise.all([
-        axios.get('/clients'),
-        axios.get('/projects'),
-        axios.get('/users/selection'),
-        axios.get('/finance/expense-categories').catch(() => ({ data: { data: [] } }))
+        canFetchClients ? axios.get('/clients').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+        canFetchProjects ? axios.get('/projects').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+        canFetchUsers ? axios.get('/users/selection').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+        canViewExpensesTab ? axios.get('/finance/expense-categories').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } })
       ]);
       setClients(Array.isArray(cRes.data.data) ? cRes.data.data : []);
       setProjects(Array.isArray(pRes.data.data) ? pRes.data.data : []);
@@ -1241,7 +1283,7 @@ const FinancePage = () => {
           </p>
         </div>
         <div className="flex items-center flex-nowrap gap-1.5 sm:gap-2">
-          {hasPermission('finance', 'expenses.create') && (
+          {canCreateExpenses && (
             <Button
               variant="secondary"
               onClick={() => setShowExpenseModal(true)}
@@ -1251,7 +1293,7 @@ const FinancePage = () => {
               <span className="whitespace-nowrap">Add Expense</span>
             </Button>
           )}
-          {hasPermission('finance', 'payroll.manage') && (
+          {canViewPayrollTab && (hasPermission('payroll', 'manage') || hasPermission('finance', 'payroll.manage')) && (
             <Button
               variant="secondary"
               onClick={() => setShowMonthlyPayrollModal(true)}
@@ -1261,7 +1303,7 @@ const FinancePage = () => {
               <span className="whitespace-nowrap">Generate Payroll</span>
             </Button>
           )}
-          {hasPermission('finance', 'invoices.create') && (
+          {canCreateInvoices && (
             <>
               <Button
                 onClick={() => { setInvoiceModalType('Outbound'); setShowInvoiceModal(true); }}
@@ -1288,10 +1330,10 @@ const FinancePage = () => {
         {/* Left: View Navigation Tabs */}
         <div className="bg-slate-200/60 border border-slate-200/40 rounded-md p-1 flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-fit shrink-0">
           {[
-            ...(isSuperAdmin ? [{ id: 'Overview', icon: LayoutDashboard }] : []),
-            { id: 'Invoices', icon: FileText },
-            { id: 'Expenses', icon: TrendingDown },
-            { id: 'Payroll', icon: Wallet }
+            ...(canViewOverview ? [{ id: 'Overview', icon: LayoutDashboard }] : []),
+            ...(canViewInvoicesTab ? [{ id: 'Invoices', icon: FileText }] : []),
+            ...(canViewExpensesTab ? [{ id: 'Expenses', icon: TrendingDown }] : []),
+            ...(canViewPayrollTab ? [{ id: 'Payroll', icon: Wallet }] : [])
           ].map(tab => {
             const isActive = activeView === tab.id;
             return (
@@ -1358,16 +1400,16 @@ const FinancePage = () => {
               <option value="All">All (Consolidated INR)</option>
               {Object.keys(reportData?.byCurrency || {}).length > 0
                 ? Object.keys(reportData.byCurrency).map(curr => {
-                    const cObj = CURRENCIES.find(c => c.code === curr);
-                    return (
-                      <option key={curr} value={curr}>
-                        {curr} {cObj ? `(${cObj.symbol})` : ''}
-                      </option>
-                    );
-                  })
+                  const cObj = CURRENCIES.find(c => c.code === curr);
+                  return (
+                    <option key={curr} value={curr}>
+                      {curr} {cObj ? `(${cObj.symbol})` : ''}
+                    </option>
+                  );
+                })
                 : CURRENCIES.map(c => (
-                    <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
-                  ))
+                  <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
+                ))
               }
             </select>
           )}

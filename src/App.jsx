@@ -19,6 +19,7 @@ const TasksPage = lazy(() => import('./modules/tasks/pages/TasksPage'));
 
 
 const FinancePage = lazy(() => import('./modules/finance/pages/FinancePage'));
+const InvoicesPage = lazy(() => import('./modules/finance/pages/InvoicesPage'));
 const HRPage = lazy(() => import('./modules/hr/pages/HRPage'));
 const PayrollPage = lazy(() => import('./modules/payroll/pages/PayrollPage'));
 const LeavesPage = lazy(() => import('./modules/hr/pages/LeavesPage'));
@@ -85,7 +86,7 @@ function App() {
                 <Route path="/tasks" element={<TasksPage />} />
               </Route>
 
-              <Route element={<ProtectedRoute permission="finance" />}>
+              <Route element={<ProtectedRoute permission={['finance', 'invoices', 'payroll', 'overview']} />}>
                 <Route path="/finance" element={<FinancePage />} />
               </Route>
 
@@ -95,6 +96,10 @@ function App() {
 
               <Route element={<ProtectedRoute permission="payroll" />}>
                 <Route path="/payroll" element={<PayrollPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute permission="invoices" />}>
+                <Route path="/invoices" element={<InvoicesPage />} />
               </Route>
 
               <Route element={<ProtectedRoute permission="attendance" />}>

@@ -22,6 +22,7 @@ import {
   Monitor,
   Megaphone,
   Wallet,
+  FileText,
 } from "lucide-react";
 import { cn } from "../../../utils/cn";
 import { useLockBodyScroll } from "../../../hooks/useLockBodyScroll";
@@ -111,6 +112,27 @@ const UserModal = ({
         { key: "view", label: "View Finance Hub" },
         { key: "invoices.create", label: "Generate Invoices" },
         { key: "expenses.create", label: "Log Expenses" },
+      ],
+    },
+    {
+      id: "overview",
+      label: "Financial Overview",
+      icon: <LayoutDashboard className="w-5 h-5 text-indigo-600" />,
+      description: "Profit & Loss performance, revenue, and expense breakdown.",
+      actions: [
+        { key: "view", label: "View Financial Overview" },
+      ],
+    },
+    {
+      id: "invoices",
+      label: "Invoices",
+      icon: <FileText className="w-5 h-5 text-indigo-500" />,
+      description: "Standalone invoice access for viewing, downloading, and status updates.",
+      actions: [
+        { key: "view", label: "View Invoices" },
+        { key: "download", label: "Download CSV / ZIP & PDFs" },
+        { key: "edit", label: "Edit Status & Payment Proof" },
+        { key: "create", label: "Create Invoices" },
       ],
     },
     {
@@ -267,184 +289,181 @@ const UserModal = ({
           <form onSubmit={onSubmit} className="space-y-4">
             {/* Tab 1: Edit Details (kept mounted so FormData always captures all inputs) */}
             <div className={activeTab === "details" ? "space-y-4" : "hidden"}>
-            <Input
-              label={
-                <span>
-                  Full Name <span className="text-red-500 font-bold">*</span>
-                </span>
-              }
-              name="name"
-              defaultValue={selectedUser?.name}
-              placeholder="John Doe"
-              required
-            />
-            <Input
-              label={
-                <span>
-                  Email Address{" "}
-                  <span className="text-red-500 font-bold">*</span>
-                </span>
-              }
-              name="email"
-              defaultValue={selectedUser?.email}
-              placeholder="john@company.com"
-              required
-            />
-            {!isEditing && (
               <Input
                 label={
                   <span>
-                    Password <span className="text-red-500 font-bold">*</span>
+                    Full Name <span className="text-red-500 font-bold">*</span>
                   </span>
                 }
-                name="password"
-                type="password"
-                placeholder="••••••••"
+                name="name"
+                defaultValue={selectedUser?.name}
+                placeholder="John Doe"
                 required
               />
-            )}
-            <div className="grid grid-cols-2 gap-4">
               <Input
                 label={
                   <span>
-                    Designation{" "}
+                    Email Address{" "}
                     <span className="text-red-500 font-bold">*</span>
                   </span>
                 }
-                name="designation"
-                defaultValue={selectedUser?.designation}
-                placeholder="Senior Developer"
+                name="email"
+                defaultValue={selectedUser?.email}
+                placeholder="john@company.com"
                 required
               />
-              <Input
-                label={
-                  <span>
-                    Department <span className="text-red-500 font-bold">*</span>
-                  </span>
-                }
-                name="department"
-                defaultValue={selectedUser?.department}
-                placeholder="Engineering"
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label={
-                  <span>
-                    Joining Date{" "}
-                    <span className="text-red-500 font-bold">*</span>
-                  </span>
-                }
-                name="joining_date"
-                type="date"
-                defaultValue={selectedUser?.joining_date?.split("T")[0]}
-                required
-              />
-              <Input
-                label={
-                  <span>
-                    Salary (₹) <span className="text-red-500 font-bold">*</span>
-                  </span>
-                }
-                name="salary"
-                type="number"
-                min="0"
-                defaultValue={selectedUser?.salary}
-                placeholder="50000"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-700">
-                  Role <span className="text-red-500 font-bold">*</span>
-                </label>
-                <select
-                  name="role_id"
-                  defaultValue={selectedUser?.role_id}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
-                  required
-                >
-                  <option value="">Select a role...</option>
-                  {roles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-700">
-                  Status <span className="text-red-500 font-bold">*</span>
-                </label>
-                <select
-                  name="status"
-                  defaultValue={selectedUser?.status || "Active"}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
-                  required
-                >
-                  <option value="Active">Active</option>
-                  <option value="Disabled">Disabled</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                Skill Set (Type & Enter){" "}
-                <span className="text-red-500 font-bold">*</span>
-              </label>
-              <div className="relative">
+              {!isEditing && (
                 <Input
-                  placeholder="Add skill (e.g. React)..."
-                  value={skillInput}
-                  onChange={(e) => setSkillInput(e.target.value)}
-                  onKeyDown={handleAddSkill}
-                  className="h-10"
+                  label={
+                    <span>
+                      Password <span className="text-red-500 font-bold">*</span>
+                    </span>
+                  }
+                  name="password"
+                  type="password"
+                  placeholder="••••••••"
+                  required
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Press Enter to add multiple skills.
-                </p>
+              )}
+              <div className="grid grid-cols-2 gap-4">
+                <Input
+                  label={
+                    <span>
+                      Designation{" "}
+                      <span className="text-red-500 font-bold">*</span>
+                    </span>
+                  }
+                  name="designation"
+                  defaultValue={selectedUser?.designation}
+                  placeholder="Senior Developer"
+                  required
+                />
+                <Input
+                  label={
+                    <span>
+                      Department <span className="text-red-500 font-bold">*</span>
+                    </span>
+                  }
+                  name="department"
+                  defaultValue={selectedUser?.department}
+                  placeholder="Engineering"
+                  required
+                />
               </div>
-              <div className="flex flex-wrap gap-2 mt-3 min-h-[40px] p-3 bg-slate-50 border border-dashed border-slate-200 rounded-lg">
-                {selectedSkills.length === 0 && (
-                  <span className="text-xs text-slate-400">
-                    No skills added yet...
-                  </span>
-                )}
-                {selectedSkills.map((skill) => (
-                  <div
-                    key={skill.id}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-700 shadow-sm animate-in fade-in zoom-in duration-200"
+              <div className="grid grid-cols-2 gap-4">
+                <Input
+                  label={
+                    <span>
+                      Joining Date{" "}
+                      <span className="text-red-500 font-bold">*</span>
+                    </span>
+                  }
+                  name="joining_date"
+                  type="date"
+                  defaultValue={selectedUser?.joining_date?.split("T")[0]}
+                  required
+                />
+                <Input
+                  label={
+                    <span>
+                      Salary (₹) <span className="text-red-500 font-bold">*</span>
+                    </span>
+                  }
+                  name="salary"
+                  type="number"
+                  min="0"
+                  defaultValue={selectedUser?.salary}
+                  placeholder="50000"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-slate-700">
+                    Role <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <select
+                    name="role_id"
+                    defaultValue={selectedUser?.role_id}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+                    required
                   >
-                    {skill.name}
-                    <button
-                      type="button"
-                      onClick={() => removeSkill(skill.id)}
-                      className="text-slate-400 hover:text-rose-500 transition-colors"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                    <option value="">Select a role...</option>
+                    {roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-slate-700">
+                    Status <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <select
+                    name="status"
+                    defaultValue={selectedUser?.status || "Active"}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+                    required
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Disabled">Disabled</option>
+                  </select>
+                </div>
               </div>
-            </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">
+                  Skill Set (Type & Enter){" "}
+                  <span className="text-red-500 font-bold">*</span>
+                </label>
+                <div className="relative">
+                  <Input
+                    placeholder="Add skill (e.g. React)..."
+                    value={skillInput}
+                    onChange={(e) => setSkillInput(e.target.value)}
+                    onKeyDown={handleAddSkill}
+                    className="h-10"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Press Enter to add multiple skills.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-3 min-h-[40px] p-3 bg-slate-50 border border-dashed border-slate-200 rounded-lg">
+                  {selectedSkills.length === 0 && (
+                    <span className="text-xs text-slate-400">
+                      No skills added yet...
+                    </span>
+                  )}
+                  {selectedSkills.map((skill) => (
+                    <div
+                      key={skill.id}
+                      className="flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-700 shadow-sm animate-in fade-in zoom-in duration-200"
+                    >
+                      {skill.name}
+                      <button
+                        type="button"
+                        onClick={() => removeSkill(skill.id)}
+                        className="text-slate-400 hover:text-rose-500 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Tab 2: Security & Access Control */}
             <div className={activeTab === "security" ? "space-y-6" : "hidden"}>
-              <div className="flex items-center justify-between bg-slate-900 p-4 rounded-xl shadow-lg">
-                <div>
-                  <label className="text-sm font-semibold text-white uppercase tracking-wider">
-                    Security & Access Control
-                  </label>
-                  <p className="text-[10px] text-slate-400 font-medium">
-                    Define granular module-level overrides for this user
-                    account.
-                  </p>
-                </div>
+              <div className="bg-slate-900 p-4 rounded-xl shadow-lg">
+                <label className="text-sm font-semibold text-white uppercase tracking-wider">
+                  Security & Access Control
+                </label>
+                <p className="text-[10px] text-slate-400 font-medium">
+                  Define granular module-level overrides for this user account.
+                </p>
               </div>
 
               <div className="space-y-4">
@@ -474,9 +493,6 @@ const UserModal = ({
                             >
                               {mod.label}
                             </h4>
-                            <p className="text-[10px] text-slate-400 font-medium leading-tight max-w-[200px]">
-                              {mod.description}
-                            </p>
                           </div>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">

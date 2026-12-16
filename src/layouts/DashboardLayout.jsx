@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Wallet,
+  FileText,
 } from "lucide-react";
 import { cn } from "../utils/cn";
 import axios from "../api/axios";
@@ -42,6 +43,7 @@ const DashboardLayout = () => {
         setUser((currentUser) => {
           const updatedUser = { ...currentUser, pages, modules, role_name };
           localStorage.setItem("user", JSON.stringify(updatedUser));
+          window.dispatchEvent(new Event("permissions-updated"));
           return updatedUser;
         });
       } catch (error) {
@@ -85,6 +87,12 @@ const DashboardLayout = () => {
       icon: CircleDollarSign,
       permission: "finance",
     },
+    {
+      label: "Invoices",
+      path: "/invoices",
+      icon: FileText,
+      permission: "invoices",
+    },
     { label: "HR", path: "/hr", icon: UserPlus, permission: "hr" },
     {
       label: "Payroll",
@@ -113,10 +121,23 @@ const DashboardLayout = () => {
     userRole === "super admin" ||
     userRole === "administrator";
 
+  const hasFullFinance = isAdminUser || hasPermission("finance");
+  const hasStandaloneOverview = !hasFullFinance && hasPermission("overview");
+  const hasStandaloneInvoices = !hasFullFinance && hasPermission("invoices");
+  const hasStandalonePayroll = !hasFullFinance && hasPermission("payroll");
+  const hasMultipleFinanceSubAccess =
+    hasStandaloneOverview || (hasStandaloneInvoices && hasStandalonePayroll);
+
   const filteredNavItems = navItems.filter((item) => {
-    // Admin / Finance users already manage Payroll inside Finance; only show standalone Payroll in sidebar for non-admin users granted payroll access
-    if (item.path === "/payroll" && (isAdminUser || hasPermission("finance"))) {
-      return false;
+    // Group under Finance when user has full Finance, Overview, or both Invoices & Payroll
+    if (item.path === "/finance") {
+      return hasFullFinance || hasMultipleFinanceSubAccess;
+    }
+    if (item.path === "/invoices") {
+      return hasStandaloneInvoices && !hasMultipleFinanceSubAccess;
+    }
+    if (item.path === "/payroll") {
+      return hasStandalonePayroll && !hasMultipleFinanceSubAccess;
     }
     if (!item.permission) return true;
     return hasPermission(item.permission);
