@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Wallet,
   FileText,
+  TrendingDown,
 } from "lucide-react";
 import { cn } from "../utils/cn";
 import axios from "../api/axios";
@@ -93,6 +94,12 @@ const DashboardLayout = () => {
       icon: FileText,
       permission: "invoices",
     },
+    {
+      label: "Expenses",
+      path: "/expenses",
+      icon: TrendingDown,
+      permission: "expenses",
+    },
     { label: "HR", path: "/hr", icon: UserPlus, permission: "hr" },
     {
       label: "Payroll",
@@ -124,17 +131,27 @@ const DashboardLayout = () => {
   const hasFullFinance = isAdminUser || hasPermission("finance");
   const hasStandaloneOverview = !hasFullFinance && hasPermission("overview");
   const hasStandaloneInvoices = !hasFullFinance && hasPermission("invoices");
+  const hasStandaloneExpenses = !hasFullFinance && hasPermission("expenses");
   const hasStandalonePayroll = !hasFullFinance && hasPermission("payroll");
+  const standaloneFinanceCount = [
+    hasStandaloneOverview,
+    hasStandaloneInvoices,
+    hasStandaloneExpenses,
+    hasStandalonePayroll,
+  ].filter(Boolean).length;
   const hasMultipleFinanceSubAccess =
-    hasStandaloneOverview || (hasStandaloneInvoices && hasStandalonePayroll);
+    hasStandaloneOverview || standaloneFinanceCount > 1;
 
   const filteredNavItems = navItems.filter((item) => {
-    // Group under Finance when user has full Finance, Overview, or both Invoices & Payroll
+    // Group under Finance when user has full Finance, Overview, or multiple sub-modules
     if (item.path === "/finance") {
       return hasFullFinance || hasMultipleFinanceSubAccess;
     }
     if (item.path === "/invoices") {
       return hasStandaloneInvoices && !hasMultipleFinanceSubAccess;
+    }
+    if (item.path === "/expenses") {
+      return hasStandaloneExpenses && !hasMultipleFinanceSubAccess;
     }
     if (item.path === "/payroll") {
       return hasStandalonePayroll && !hasMultipleFinanceSubAccess;

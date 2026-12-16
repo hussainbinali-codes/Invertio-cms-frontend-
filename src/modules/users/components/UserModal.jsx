@@ -23,6 +23,7 @@ import {
   Megaphone,
   Wallet,
   FileText,
+  TrendingDown,
 } from "lucide-react";
 import { cn } from "../../../utils/cn";
 import { useLockBodyScroll } from "../../../hooks/useLockBodyScroll";
@@ -133,6 +134,16 @@ const UserModal = ({
         { key: "download", label: "Download CSV / ZIP & PDFs" },
         { key: "edit", label: "Edit Status & Payment Proof" },
         { key: "create", label: "Create Invoices" },
+      ],
+    },
+    {
+      id: "expenses",
+      label: "Expenses",
+      icon: <TrendingDown className="w-5 h-5 text-rose-500" />,
+      description: "Standalone expense tracking and logging.",
+      actions: [
+        { key: "view", label: "View Expenses" },
+        { key: "create", label: "Log Expenses" },
       ],
     },
     {

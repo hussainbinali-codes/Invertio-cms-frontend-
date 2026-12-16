@@ -86,7 +86,7 @@ function App() {
                 <Route path="/tasks" element={<TasksPage />} />
               </Route>
 
-              <Route element={<ProtectedRoute permission={['finance', 'invoices', 'payroll', 'overview']} />}>
+              <Route element={<ProtectedRoute permission={['finance', 'invoices', 'expenses', 'payroll', 'overview']} />}>
                 <Route path="/finance" element={<FinancePage />} />
               </Route>
 
@@ -100,6 +100,10 @@ function App() {
 
               <Route element={<ProtectedRoute permission="invoices" />}>
                 <Route path="/invoices" element={<InvoicesPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute permission="expenses" />}>
+                <Route path="/expenses" element={<FinancePage />} />
               </Route>
 
               <Route element={<ProtectedRoute permission="attendance" />}>

@@ -679,15 +679,15 @@ const FinancePage = () => {
   const hasFullFinance = isAdminRole || hasPermission('finance', 'view');
   const canViewOverview = isSuperAdmin || hasPermission('overview', 'view') || hasPermission('overview');
   const canViewInvoicesTab = hasFullFinance || hasPermission('invoices', 'view') || hasPermission('invoices');
-  const canViewExpensesTab = hasFullFinance;
+  const canViewExpensesTab = hasFullFinance || hasPermission('expenses', 'view') || hasPermission('expenses');
   const canViewPayrollTab = isAdminRole || hasPermission('payroll', 'view') || hasPermission('payroll');
   const defaultActiveView = canViewOverview
     ? 'Overview'
     : canViewInvoicesTab
       ? 'Invoices'
-      : canViewPayrollTab
-        ? 'Payroll'
-        : 'Expenses';
+      : canViewExpensesTab
+        ? 'Expenses'
+        : 'Payroll';
 
   const [activeView, setActiveView] = useState(defaultActiveView); // 'Overview', 'Invoices', 'Expenses', 'Payroll'
   const [reportData, setReportData] = useState({ consolidated: {}, byCurrency: {} });
@@ -1049,7 +1049,7 @@ const FinancePage = () => {
     }
   };
 
-  const canCreateExpenses = canViewExpensesTab && hasPermission('finance', 'expenses.create');
+  const canCreateExpenses = canViewExpensesTab && (hasPermission('expenses') ? hasPermission('expenses', 'create') : hasPermission('finance', 'expenses.create'));
   const canCreateInvoices = canViewInvoicesTab && (hasPermission('invoices') ? hasPermission('invoices', 'create') : hasPermission('finance', 'invoices.create'));
 
   const fetchAuxData = async () => {
