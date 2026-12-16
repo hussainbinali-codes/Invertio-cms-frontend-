@@ -520,7 +520,11 @@ const LeavesPage = () => {
                               }
                               className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
                             >
-                              {leave.leave_type || "Available"}
+                              {leave.leave_type === "Available" || !leave.leave_type
+                                ? "Paid Leave"
+                                : leave.leave_type === "Unpaid"
+                                  ? "Unpaid Leave"
+                                  : leave.leave_type}
                             </Badge>
                             {leave.is_half_day && (
                               <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-1 py-0.5 rounded-md">

@@ -10,7 +10,6 @@ import StatCard from '../../../components/ui/StatCard';
 import { cn } from '../../../utils/cn';
 import Skeleton from '../../../components/ui/Skeleton';
 import { deduplicateTasks } from '../utils/taskDeduplication';
-import TaskCelebration from '../../../components/TaskCelebration';
 
 // Lazy Load Modular Components
 const MyPipelineTab = lazy(() => import('../components/MyPipelineTab'));
@@ -134,7 +133,6 @@ const TasksPage = () => {
   const [selectedTaskDetail, setSelectedTaskDetail] = useState(null);
   const [taskReferences, setTaskReferences] = useState('');
   const [selectedFiles, setSelectedFiles] = useState([]);
-  const [celebration, setCelebration] = useState({ isOpen: false, isFirstTask: false });
 
   // Proof of Completion states
   const [showProofModal, setShowProofModal] = useState(false);
@@ -563,18 +561,11 @@ const TasksPage = () => {
         });
       }
 
-      const userId = user?.id || user?.email || 'guest';
-      const storageKey = `invertio_has_created_task_${userId}`;
-      const hasCreatedBefore = localStorage.getItem(storageKey) === 'true' || (myTasks && myTasks.length > 0);
-      const isFirst = !hasCreatedBefore;
-      localStorage.setItem(storageKey, 'true');
-
       toast.success('Task successfully created and assigned');
       setShowAddModal(false);
       setTaskReferences('');
       setSelectedFiles([]);
       fetchData();
-      setCelebration({ isOpen: true, isFirstTask: isFirst });
     } catch (err) {
       // Handled by central axios interceptor
     } finally {
@@ -935,12 +926,6 @@ const TasksPage = () => {
           />
         )}
       </Suspense>
-
-      <TaskCelebration
-        isOpen={celebration.isOpen}
-        isFirstTask={celebration.isFirstTask}
-        onClose={() => setCelebration({ isOpen: false, isFirstTask: false })}
-      />
     </div>
   );
 };

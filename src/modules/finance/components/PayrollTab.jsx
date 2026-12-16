@@ -92,10 +92,28 @@ const PayrollTab = ({
   );
 
   // Stats calculation
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const currentMonthBatch = batches.find(
+    (b) => Number(b.month) === currentMonth && Number(b.year) === currentYear
+  );
+
+  const countWeekdaysInMonth = (month, year) => {
+    const daysInMonth = new Date(year, month, 0).getDate();
+    let count = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      if (dow !== 0 && dow !== 6) count++;
+    }
+    return count;
+  };
+
   const latestBatch = batches[0] || {};
   const latestMonthName = latestBatch.month ? MONTH_NAMES[latestBatch.month - 1] : 'THIS MONTH';
+  const currentMonthName = MONTH_NAMES[currentMonth - 1];
   const totalEmployees = stats.totalEmployees || latestBatch.total_employees || 0;
-  const workingDays = latestBatch.working_days || 22;
+  const workingDays = currentMonthBatch?.working_days || countWeekdaysInMonth(currentMonth, currentYear);
   const estPayroll = latestBatch.net_payroll !== undefined && latestBatch.net_payroll !== null ? parseFloat(latestBatch.net_payroll) : 0;
   const payslipsSent = latestBatch.payslips_sent_count || 0;
 
@@ -148,7 +166,7 @@ const PayrollTab = ({
             <Calendar className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">THIS MONTH WORKING DAYS</span>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">WORKING DAYS ({currentMonthName})</span>
             <span className="text-2xl font-extrabold text-slate-900 font-mono mt-0.5 block">{workingDays}</span>
             <span className="text-[10px] text-emerald-600 font-bold mt-0.5 block">Auto Calculated</span>
           </div>

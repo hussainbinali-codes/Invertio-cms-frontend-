@@ -111,7 +111,11 @@ const LeavesTab = ({
                       }
                       className="text-xs font-semibold text-slate-600"
                     >
-                      {leave?.leave_type || 'Available'}
+                      {leave?.leave_type === 'Available' || !leave?.leave_type
+                        ? 'Paid Leave'
+                        : leave.leave_type === 'Unpaid'
+                          ? 'Unpaid Leave'
+                          : leave.leave_type}
                     </Badge>
                   </TableCell>
                   <TableCell className="py-4">
