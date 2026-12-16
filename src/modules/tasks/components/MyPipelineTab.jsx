@@ -1180,7 +1180,8 @@ const MyPipelineTab = ({
                   type="button"
                   onClick={() => {
                     const targetDate = isBeforeYesterday(selectedDate) ? formatYMD(new Date()) : formatYMD(selectedDate);
-                    handleCreateTask(projects[0] || null, targetDate);
+                    const firstAvailableProject = projects.find(p => !p.status?.includes('Blocked')) || projects[0] || null;
+                    handleCreateTask(firstAvailableProject, targetDate);
                   }}
                   className="h-10 px-4 text-[12px] font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-2xl flex items-center gap-1.5 shadow-2xs transition-all shrink-0 cursor-pointer whitespace-nowrap"
                   title="Create new task"
@@ -1344,7 +1345,10 @@ const MyPipelineTab = ({
                     {handleCreateTask && !isBeforeYesterday(selectedDate) && (
                       <button
                         type="button"
-                        onClick={() => handleCreateTask(projects[0] || null, formatYMD(selectedDate))}
+                        onClick={() => {
+                          const firstAvailableProject = projects.find(p => !p.status?.includes('Blocked')) || projects[0] || null;
+                          handleCreateTask(firstAvailableProject, formatYMD(selectedDate));
+                        }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />

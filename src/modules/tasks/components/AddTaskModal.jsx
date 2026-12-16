@@ -35,7 +35,11 @@ const AddTaskModal = ({
 
   useEffect(() => {
     if (isOpen) {
-      setActiveProject(selectedProject || projects[0] || null);
+      const firstOpenProj = projects.find(p => !p.status?.includes('Blocked'));
+      const initialProj = (selectedProject && !selectedProject.status?.includes('Blocked'))
+        ? selectedProject
+        : (firstOpenProj || selectedProject || projects[0] || null);
+      setActiveProject(initialProj);
       setInternalSelectedFiles([]);
       setInternalTaskReferences('');
     }
@@ -122,11 +126,14 @@ const AddTaskModal = ({
                   }}
                   className="w-full h-10 px-3.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition-all cursor-pointer"
                 >
-                  {projects.map((proj) => (
-                    <option key={proj.id} value={proj.id}>
-                      {proj.name}
-                    </option>
-                  ))}
+                  {projects.map((proj) => {
+                    const isBlocked = proj.status?.includes('Blocked');
+                    return (
+                      <option key={proj.id} value={proj.id} disabled={isBlocked}>
+                        {proj.name}{isBlocked ? ' (Blocked)' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             )}
