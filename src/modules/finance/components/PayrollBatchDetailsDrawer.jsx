@@ -252,7 +252,7 @@ const PayrollBatchDetailsDrawer = ({
                             >
                               <FileText className="w-4 h-4" />
                             </a>
-                          ) : (
+                          ) : (hasPermission('payroll', 'manage') || hasPermission('finance', 'payroll.manage')) ? (
                             <button
                               onClick={() => setProofRecord(emp)}
                               className="p-1 text-slate-300 hover:text-blue-600 transition-colors"
@@ -260,6 +260,8 @@ const PayrollBatchDetailsDrawer = ({
                             >
                               <UploadCloud className="w-4 h-4" />
                             </button>
+                          ) : (
+                            <span className="text-slate-300 text-xs">—</span>
                           )}
                         </td>
 
@@ -278,21 +280,25 @@ const PayrollBatchDetailsDrawer = ({
                         {/* Actions */}
                         <td className="py-3.5 px-3 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={() => setEditingRecord(emp)}
-                              className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                              title="Edit Adjustment"
-                            >
-                              <Edit className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleSendSingle(emp.id)}
-                              disabled={sendingSingleId === emp.id}
-                              className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                              title="Email Payslip PDF"
-                            >
-                              {sendingSingleId === emp.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                            </button>
+                            {(hasPermission('payroll', 'adjust') || hasPermission('finance', 'payroll.adjust')) && (
+                              <button
+                                onClick={() => setEditingRecord(emp)}
+                                className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Edit Adjustment"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {(hasPermission('payroll', 'payslips.send') || hasPermission('finance', 'payroll.payslips.send')) && (
+                              <button
+                                onClick={() => handleSendSingle(emp.id)}
+                                disabled={sendingSingleId === emp.id}
+                                className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                title="Email Payslip PDF"
+                              >
+                                {sendingSingleId === emp.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -339,7 +345,7 @@ const PayrollBatchDetailsDrawer = ({
                 </Button>
               </div>
 
-              {(hasPermission('payroll', 'manage') || hasPermission('finance', 'payroll.manage') || hasPermission('payroll')) && (
+              {(hasPermission('payroll', 'payslips.send') || hasPermission('finance', 'payroll.payslips.send')) && (
                 <Button
                   onClick={() => onSendBatchPayslips(batch?.id)}
                   disabled={isSendingBatch}

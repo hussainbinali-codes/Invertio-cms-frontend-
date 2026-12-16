@@ -46,6 +46,14 @@ const UserModal = ({
   setModules,
 }) => {
   useLockBodyScroll(isOpen);
+  const [activeTab, setActiveTab] = React.useState("details");
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setActiveTab("details");
+    }
+  }, [isOpen, selectedUser?.id]);
+
   if (!isOpen) return null;
 
   const PERMISSION_CONFIG = [
@@ -129,18 +137,6 @@ const UserModal = ({
       ],
     },
     {
-      id: "payroll",
-      label: "Payroll",
-      icon: <Wallet className="w-5 h-5 text-emerald-500" />,
-      description: "Employee monthly payroll runs, salary calculations, and payslips.",
-      actions: [
-        { key: "view", label: "View Payroll Runs" },
-        { key: "manage", label: "Generate & Manage Payroll" },
-        { key: "adjust", label: "Adjust Salary & Bonus" },
-        { key: "payslips.send", label: "Send Payslips" },
-      ],
-    },
-    {
       id: "attendance",
       label: "Attendance",
       icon: <CalendarClock className="w-5 h-5 text-emerald-500" />,
@@ -211,11 +207,16 @@ const UserModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 text-slate-900 overflow-y-auto">
-      <Card className="w-full max-w-2xl shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[95vh] flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between py-6">
+      <Card className="w-full max-w-4xl shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[95vh] flex flex-col">
+        <CardHeader className="flex flex-row items-center justify-between py-5 border-b border-slate-100">
           <div>
-            <CardTitle className="text-xl font-bold">
-              {isEditing ? "Edit Member" : "Add New Member"}
+            <CardTitle className="text-xl font-bold flex flex-wrap items-center gap-2.5">
+              <span>{isEditing ? "Edit Member" : "Add New Member"}</span>
+              {isEditing && selectedUser?.name && (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  {selectedUser.name}
+                </span>
+              )}
             </CardTitle>
             <p className="text-xs text-slate-500 mt-0.5">
               {isEditing
@@ -224,14 +225,48 @@ const UserModal = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-600 transition-all hover:rotate-90 duration-200"
           >
             <X className="w-5 h-5" />
           </button>
         </CardHeader>
+
+        {/* Two-Tab Navigation */}
+        <div className="px-6 pt-3 pb-0 border-b border-slate-200 bg-slate-50/60 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("details")}
+            className={cn(
+              "inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer",
+              activeTab === "details"
+                ? "border-blue-600 text-blue-600 bg-white rounded-t-lg"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            )}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Edit Details</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("security")}
+            className={cn(
+              "inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer",
+              activeTab === "security"
+                ? "border-blue-600 text-blue-600 bg-white rounded-t-lg"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            )}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Security & Access Control</span>
+          </button>
+        </div>
+
         <CardContent className="p-6 overflow-y-auto">
           <form onSubmit={onSubmit} className="space-y-4">
+            {/* Tab 1: Edit Details (kept mounted so FormData always captures all inputs) */}
+            <div className={activeTab === "details" ? "space-y-4" : "hidden"}>
             <Input
               label={
                 <span>
@@ -396,9 +431,10 @@ const UserModal = ({
                 ))}
               </div>
             </div>
+            </div>
 
-            {/* Comprehensive Permission Matrix */}
-            <div className="space-y-6 pt-6 border-t border-slate-100">
+            {/* Tab 2: Security & Access Control */}
+            <div className={activeTab === "security" ? "space-y-6" : "hidden"}>
               <div className="flex items-center justify-between bg-slate-900 p-4 rounded-xl shadow-lg">
                 <div>
                   <label className="text-sm font-semibold text-white uppercase tracking-wider">
@@ -571,7 +607,7 @@ const UserModal = ({
               </div>
             </div>
 
-            <div className="flex gap-3 justify-end pt-6">
+            <div className="flex gap-3 justify-end pt-4 border-t border-slate-100 mt-4">
               <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
               </Button>

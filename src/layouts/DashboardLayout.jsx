@@ -107,7 +107,17 @@ const DashboardLayout = () => {
     },
   ];
 
+  const userRole = (user?.role_name || user?.role || "").toLowerCase();
+  const isAdminUser =
+    userRole === "admin" ||
+    userRole === "super admin" ||
+    userRole === "administrator";
+
   const filteredNavItems = navItems.filter((item) => {
+    // Admin / Finance users already manage Payroll inside Finance; only show standalone Payroll in sidebar for non-admin users granted payroll access
+    if (item.path === "/payroll" && (isAdminUser || hasPermission("finance"))) {
+      return false;
+    }
     if (!item.permission) return true;
     return hasPermission(item.permission);
   });
