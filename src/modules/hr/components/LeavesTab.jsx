@@ -119,11 +119,18 @@ const LeavesTab = ({
                     </Badge>
                   </TableCell>
                   <TableCell className="py-4">
-                    <div className="text-sm font-normal text-slate-700">
-                      {new Date(leave.start_date).toLocaleDateString()} - {new Date(leave.end_date).toLocaleDateString()}
-                    </div>
+                    {(() => {
+                      const startStr = new Date(leave.start_date).toLocaleDateString();
+                      const endStr = new Date(leave.end_date).toLocaleDateString();
+                      return (
+                        <div className="text-sm font-bold text-slate-800">
+                          {startStr}
+                          {startStr !== endStr && ` - ${endStr}`}
+                        </div>
+                      );
+                    })()}
                     <div className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {leave.days_count} Days
+                      <Clock className="w-3 h-3" /> {leave.days_count} {Number(leave.days_count) === 1 ? 'Day' : 'Days'}
                     </div>
                   </TableCell>
                   <TableCell className="py-4">

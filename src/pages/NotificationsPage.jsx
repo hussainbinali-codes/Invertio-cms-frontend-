@@ -230,17 +230,17 @@ const NotificationsPage = () => {
 
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        {/* Segmented Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        {/* Filter Pills */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setFilter('all')}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
+              "px-4 py-2 min-w-[90px] text-xs font-semibold rounded-xl border transition-all cursor-pointer",
               filter === 'all'
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
             All ({notifications.length})
@@ -249,10 +249,10 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setFilter('unread')}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5",
+              "px-4 py-2 min-w-[90px] text-xs font-semibold rounded-xl border transition-all flex items-center justify-center gap-1.5 cursor-pointer",
               filter === 'unread'
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
             <span>Unread</span>
@@ -266,10 +266,10 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setFilter('leaves')}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
+              "px-4 py-2 min-w-[95px] text-xs font-semibold rounded-xl border transition-all cursor-pointer",
               filter === 'leaves'
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
             Leaves ({leavesCount})
@@ -278,10 +278,10 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setFilter('tasks')}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
+              "px-4 py-2 min-w-[95px] text-xs font-semibold rounded-xl border transition-all cursor-pointer",
               filter === 'tasks'
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
             Tasks ({tasksCount})
@@ -289,14 +289,14 @@ const NotificationsPage = () => {
         </div>
 
         {/* Search Input */}
-        <div className="relative min-w-[240px]">
+        <div className="relative w-full md:w-80 lg:w-96">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search notifications..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:bg-white focus:border-primary-500 transition-all"
+            className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-primary-500 transition-all"
           />
         </div>
       </div>
@@ -308,7 +308,7 @@ const NotificationsPage = () => {
             {[...Array(6)].map((_, i) => (
               <div
                 key={i}
-                className="px-3.5 py-3 rounded-xl border border-slate-200/70 bg-white shadow-2xs flex items-center justify-between gap-3"
+                className="px-3.5 py-3 rounded-xl border border-slate-200/80 bg-white shadow-none flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   {/* Icon Skeleton */}
@@ -344,15 +344,15 @@ const NotificationsPage = () => {
               className={cn(
                 "px-3.5 py-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 group",
                 n.is_read
-                  ? "bg-white border-slate-200/70 hover:border-slate-300 hover:bg-slate-50/50 shadow-2xs"
-                  : "bg-blue-50/30 border-blue-200/80 shadow-xs hover:border-blue-300"
+                  ? "bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/50 shadow-none"
+                  : "bg-blue-50/30 border-blue-200/80 shadow-none hover:border-blue-300"
               )}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 {/* Icon */}
                 <div
                   className={cn(
-                    "p-2 rounded-lg shrink-0 shadow-2xs transition-transform group-hover:scale-105",
+                    "p-2 rounded-lg shrink-0 shadow-none transition-transform group-hover:scale-105",
                     getIconStyles(n.type)
                   )}
                 >

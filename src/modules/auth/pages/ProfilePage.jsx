@@ -92,7 +92,7 @@ const ProfilePage = () => {
   return (
     <div className="w-full min-w-0 space-y-6 pb-20">
       {/* Clean Profile Header with Invertio Banner */}
-      <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm w-full min-w-0">
+      <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-none w-full min-w-0">
         <div className="h-36 sm:h-44 relative bg-gradient-to-r from-slate-100 via-blue-50/70 to-indigo-50/40 border-b border-slate-200/80 overflow-hidden flex items-center justify-between px-6 sm:px-10">
           {/* Subtle Dot Grid Pattern */}
           <div className="absolute inset-0 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:18px_18px] opacity-[0.12] pointer-events-none" />
@@ -110,7 +110,7 @@ const ProfilePage = () => {
           />
 
           {/* Invertio Full Brand Banner Badge */}
-          <div className="relative ml-auto flex items-center gap-3 bg-white/75 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/80 shadow-xs">
+          <div className="relative ml-auto flex items-center gap-3 bg-white/80 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-200/70 shadow-none">
             <img
               src="/invertio_logo.png"
               alt="Invertio"
@@ -128,7 +128,7 @@ const ProfilePage = () => {
             <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-2xl
       bg-gradient-to-br from-primary-500 to-primary-700
       flex items-center justify-center text-white text-4xl font-bold
-      shadow-xl ring-4 ring-white">
+      shadow-none ring-4 ring-white">
               {profile.name.charAt(0).toUpperCase()}
             </div>
 
@@ -179,7 +179,7 @@ const ProfilePage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="border-slate-200 shadow-sm rounded-2xl">
+          <Card className="border-slate-200/80 shadow-none rounded-2xl">
             <CardHeader className="border-b border-slate-100 py-5">
               <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <User className="w-5 h-5 text-primary-600" />
@@ -256,7 +256,7 @@ const ProfilePage = () => {
           </Card>
 
           {/* Security & Change Password Section */}
-          <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden">
+          <Card className="border-slate-200/80 shadow-none rounded-2xl overflow-hidden">
             <CardHeader className="border-b border-slate-100 py-4 px-6 bg-white">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-bold flex items-center gap-2.5">
@@ -370,7 +370,7 @@ const ProfilePage = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm rounded-2xl">
+          <Card className="border-slate-200/80 shadow-none rounded-2xl">
             <CardHeader className="border-b border-slate-100 py-5">
               <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-primary-600" />
@@ -408,7 +408,7 @@ const ProfilePage = () => {
 
         {/* Sidebar Info */}
         <div className="space-y-6">
-          <Card className="border-slate-200 shadow-sm rounded-2xl p-6">
+          <Card className="border-slate-200/80 shadow-none rounded-2xl p-6">
             <h3 className="text-sm font-semibold text-slate-900 mb-4">Account Status</h3>
             <div className="space-y-4">
               <div className="flex justify-between items-center pb-3 border-b border-slate-50">
@@ -440,12 +440,12 @@ const ProfilePage = () => {
             </div>
           </Card>
 
-          <div className="bg-primary-600 rounded-2xl p-6 text-white">
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-2">
-              <Shield className="w-4 h-4 text-primary-200" />
-              <h4 className="text-sm font-bold">Privacy Notice</h4>
+              <Shield className="w-4 h-4 text-primary-600" />
+              <h4 className="text-sm font-bold text-slate-900">Privacy Notice</h4>
             </div>
-            <p className="text-[11px] text-primary-100 leading-relaxed font-medium">
+            <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
               Confidential data such as detailed permissions and financial records are restricted from this personal view for security purposes.
             </p>
           </div>

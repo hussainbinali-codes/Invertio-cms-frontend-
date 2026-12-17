@@ -105,9 +105,45 @@ const LeavesPage = () => {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectionType, setSelectionType] = useState("single");
-  const [isHalfDay, setIsHalfDay] = useState(false);
   const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [leaveType, setLeaveType] = useState("Available");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState("apply");
+
+  const paidUsedInMonth = React.useMemo(() => {
+    const refDate = startDate ? new Date(startDate) : new Date();
+    if (isNaN(refDate.getTime())) return 0;
+    const targetYear = refDate.getFullYear();
+    const targetMonth = refDate.getMonth();
+
+    return leaves.reduce((sum, l) => {
+      if (!l || l.leave_type === "Unpaid") return sum;
+      if (!["Approved", "Pending"].includes(l.status)) return sum;
+      const d = new Date(l.start_date);
+      if (isNaN(d.getTime())) return sum;
+      if (d.getFullYear() === targetYear && d.getMonth() === targetMonth) {
+        return sum + (parseFloat(l.days_count) || 0);
+      }
+      return sum;
+    }, 0);
+  }, [leaves, startDate]);
+
+  const isPaidExhausted = paidUsedInMonth >= 1;
+
+  useEffect(() => {
+    if (isPaidExhausted) {
+      setLeaveType("Unpaid");
+    }
+  }, [isPaidExhausted]);
+
+  const requestedRangeDays = React.useMemo(() => {
+    if (selectionType !== "range" || !startDate || !endDate) return 1;
+    const s = new Date(startDate);
+    const e = new Date(endDate);
+    if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 1;
+    return Math.ceil((e - s) / (1000 * 60 * 60 * 24)) + 1;
+  }, [selectionType, startDate, endDate]);
 
   const fetchLeaves = async () => {
     try {
@@ -174,14 +210,13 @@ const LeavesPage = () => {
         start_date,
         end_date,
         reason,
-        is_half_day: isHalfDay,
         leave_type,
       });
       toast.success("Leave requested successfully");
       fetchLeaves();
       e.target.reset();
       setStartDate("");
-      setIsHalfDay(false);
+      setEndDate("");
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to apply");
     } finally {
@@ -319,7 +354,7 @@ const LeavesPage = () => {
   return (
     <div className="w-full min-w-0 flex-1 flex flex-col gap-3 pb-4">
       {/* Header section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 shrink-0">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0">
         <div>
           <h1 className="text-xl font-bold text-slate-950 tracking-tight">
             Time Off & Holidays
@@ -328,118 +363,175 @@ const LeavesPage = () => {
             Manage your annual leave balance and request time off.
           </p>
         </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("apply")}
+            className={cn(
+              "px-4 py-2 text-xs font-semibold rounded-xl border transition-all flex items-center gap-2 cursor-pointer",
+              activeTab === "apply"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+            )}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Apply for Leave</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className={cn(
+              "px-4 py-2 text-xs font-semibold rounded-xl border transition-all flex items-center gap-2 cursor-pointer",
+              activeTab === "history"
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+            )}
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Leave History</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono",
+                activeTab === "history"
+                  ? "bg-white/20 text-white"
+                  : "bg-slate-100 text-slate-600"
+              )}
+            >
+              {leaves.length}
+            </span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 w-full min-w-0 items-start">
-        {/* Left Column: Apply for Leave at TOP + Monthly Allowance Note underneath */}
-        <div className="lg:col-span-1 flex flex-col gap-3 w-full min-w-0">
+      {activeTab === "apply" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full min-w-0 items-start">
           {/* Apply for Leave Card */}
-          <PremiumCard title="Apply for Leave" subtitle="Submit request for authorization" icon={Calendar}>
-            <div className="p-3.5 sm:p-4">
-              <form onSubmit={handleApply} className="space-y-3">
-                {/* Selection toggle capsule */}
-                <div className="bg-slate-100 border border-slate-200/50 rounded-xl p-1 flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectionType("single");
-                      setIsHalfDay(false);
-                    }}
-                    className={cn(
-                      "flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 active:scale-[0.98]",
-                      selectionType === "single"
-                        ? "bg-white text-blue-600 shadow-sm border border-slate-200/20 font-semibold"
-                        : "text-slate-500 hover:text-slate-700",
-                    )}
-                  >
-                    Single Day
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectionType("range");
-                      setIsHalfDay(false);
-                    }}
-                    className={cn(
-                      "flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 active:scale-[0.98]",
-                      selectionType === "range"
-                        ? "bg-white text-blue-600 shadow-sm border border-slate-200/20 font-semibold"
-                        : "text-slate-500 hover:text-slate-700",
-                    )}
-                  >
-                    Date Range
-                  </button>
-                </div>
+          <div className="lg:col-span-7 w-full min-w-0">
+            {/* Apply for Leave Card */}
+            <PremiumCard title="Apply for Leave" subtitle="Submit request for authorization" icon={Calendar}>
+              <div className="p-3.5 sm:p-4">
+                <form onSubmit={handleApply} className="space-y-3">
+                  {/* Selection toggle capsule */}
+                  <div className="bg-slate-100 border border-slate-200/50 rounded-xl p-1 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectionType("single");
+                      }}
+                      className={cn(
+                        "flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 active:scale-[0.98]",
+                        selectionType === "single"
+                          ? "bg-white text-blue-600 shadow-sm border border-slate-200/20 font-semibold"
+                          : "text-slate-500 hover:text-slate-700",
+                      )}
+                    >
+                      Single Day
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectionType("range");
+                      }}
+                      className={cn(
+                        "flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 active:scale-[0.98]",
+                        selectionType === "range"
+                          ? "bg-white text-blue-600 shadow-sm border border-slate-200/20 font-semibold"
+                          : "text-slate-500 hover:text-slate-700",
+                      )}
+                    >
+                      Date Range
+                    </button>
+                  </div>
 
-                <Input
-                  label={selectionType === "single" ? "Select Date" : "Start Date"}
-                  name="start_date"
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-xl border-slate-200 text-xs py-1.5 h-8.5"
-                />
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600">
-                    Leave Type
-                  </label>
-                  <select
-                    name="leave_type"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    required
-                  >
-                    <option value="Available">Paid Leave</option>
-                    <option value="Unpaid">Unpaid Leave</option>
-                  </select>
-                </div>
-
-                {selectionType === "range" ? (
                   <Input
-                    label="End Date"
-                    name="end_date"
+                    label={selectionType === "single" ? "Select Date" : "Start Date"}
+                    name="start_date"
                     type="date"
                     required
-                    min={startDate}
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
                     className="rounded-xl border-slate-200 text-xs py-1.5 h-8.5"
                   />
-                ) : null}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600">
-                    Reason
-                  </label>
-                  <textarea
-                    name="reason"
-                    rows={2}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-none"
-                    placeholder="Briefly explain your absence..."
-                    required
-                  />
-                </div>
-
-                <div className="bg-slate-200/30 p-0.5 rounded-xl border border-slate-200/20 active:scale-[0.98] transition-all duration-300">
-                  <Button
-                    type="submit"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2 text-xs font-semibold shadow-sm flex items-center justify-center gap-2"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" /> Submit Request
-                      </>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-600">
+                      Leave Type
+                    </label>
+                    <select
+                      name="leave_type"
+                      value={isPaidExhausted ? "Unpaid" : leaveType}
+                      onChange={(e) => setLeaveType(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      required
+                    >
+                      <option value="Available" disabled={isPaidExhausted}>
+                        {isPaidExhausted ? "Paid Leave (Already used this month)" : "Paid Leave"}
+                      </option>
+                      <option value="Unpaid">Unpaid Leave</option>
+                    </select>
+                    {isPaidExhausted && (
+                      <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 font-medium">
+                        Your 1 monthly Paid Leave is already used/pending for this month. This request will be submitted as Unpaid Leave.
+                      </p>
                     )}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </PremiumCard>
+                  </div>
+
+                  {selectionType === "range" ? (
+                    <div className="space-y-1.5">
+                      <Input
+                        label="End Date"
+                        name="end_date"
+                        type="date"
+                        required
+                        min={startDate}
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="rounded-xl border-slate-200 text-xs py-1.5 h-8.5"
+                      />
+                      {!isPaidExhausted && leaveType !== "Unpaid" && requestedRangeDays > 1 && (
+                        <p className="text-[11px] text-blue-700 bg-blue-50 border border-blue-200/80 rounded-lg px-2.5 py-1.5 font-medium">
+                          1 day will be submitted as Paid Leave, and the remaining {requestedRangeDays - 1} {requestedRangeDays - 1 === 1 ? "day" : "days"} will be Unpaid Leave.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-600">
+                      Reason
+                    </label>
+                    <textarea
+                      name="reason"
+                      rows={2}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-none"
+                      placeholder="Briefly explain your absence..."
+                      required
+                    />
+                  </div>
+
+                  <div className="bg-slate-200/30 p-0.5 rounded-xl border border-slate-200/20 active:scale-[0.98] transition-all duration-300">
+                    <Button
+                      type="submit"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2 text-xs font-semibold shadow-sm flex items-center justify-center gap-2"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" /> Submit Request
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </PremiumCard>
+          </div>
 
           {/* Monthly Allowance Note */}
-          <div className="bg-blue-50/80 border border-blue-200/90 rounded-2xl p-3 shadow-xs space-y-1.5 shrink-0">
+          <div className="lg:col-span-5 bg-blue-50/80 border border-blue-200/90 rounded-2xl p-4 space-y-2 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-blue-600 shrink-0" />
@@ -457,9 +549,9 @@ const LeavesPage = () => {
             </p>
           </div>
         </div>
-
-        {/* Right Column: Leave History */}
-        <div className="lg:col-span-2 w-full min-w-0 flex flex-col">
+      ) : (
+        /* Leave History Tab */
+        <div className="w-full min-w-0 flex flex-col">
           <PremiumCard
             title="Leave History"
             subtitle="Historical timeline of requests & approvals"
@@ -471,7 +563,7 @@ const LeavesPage = () => {
               </span>
             }
           >
-            <div className="max-h-[440px] overflow-y-auto overflow-x-auto custom-scrollbar">
+            <div className="h-[calc(100vh-13rem)] min-h-[360px] overflow-y-auto overflow-x-auto custom-scrollbar">
               {leaves.length === 0 ? (
                 <div className="p-12 text-center text-slate-400">
                   <Clock className="w-9 h-9 mx-auto mb-3 opacity-20" />
@@ -479,19 +571,19 @@ const LeavesPage = () => {
                 </div>
               ) : (
                 <Table>
-                  <TableHeader className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 shadow-xs border-b border-slate-200">
+                  <TableHeader className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 border-b border-slate-200">
                     <TableRow>
-                      <TableHead className="py-2 px-3 text-[11px] font-semibold text-slate-500 w-[26%] min-w-[125px]">Dates</TableHead>
-                      <TableHead className="py-2 px-3 text-[11px] font-semibold text-slate-500 w-[16%] min-w-[90px]">Type</TableHead>
-                      <TableHead className="py-2 px-3 text-[11px] font-semibold text-slate-500 w-[42%] min-w-[160px]">Reason</TableHead>
-                      <TableHead className="py-2 px-3 text-[11px] font-semibold text-slate-500 text-right w-[16%] min-w-[80px]">Status</TableHead>
+                      <TableHead className="py-3 px-5 text-xs font-semibold text-slate-500 text-left w-[24%] min-w-[160px]">Dates</TableHead>
+                      <TableHead className="py-3 px-5 text-xs font-semibold text-slate-500 text-left w-[18%] min-w-[120px]">Type</TableHead>
+                      <TableHead className="py-3 px-5 text-xs font-semibold text-slate-500 text-left w-[44%] min-w-[220px]">Reason</TableHead>
+                      <TableHead className="py-3 px-5 text-xs font-semibold text-slate-500 text-right w-[14%] min-w-[100px]">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <tbody>
                     {leaves.map((leave) => (
                       <TableRow key={leave.id} className="hover:bg-slate-50/60 transition-colors">
-                        <TableCell className="py-1.5 px-3 sm:py-2 sm:px-3">
-                          <div className="text-xs font-medium text-slate-800">
+                        <TableCell className="py-3.5 px-5 align-middle text-left">
+                          <div className="text-sm font-bold text-slate-800">
                             {new Date(leave.start_date).toLocaleDateString(
                               "en-IN",
                               { timeZone: "Asia/Kolkata" },
@@ -499,15 +591,15 @@ const LeavesPage = () => {
                             {leave.start_date !== leave.end_date &&
                               ` - ${new Date(leave.end_date).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-normal mt-0.5">
+                          <div className="text-xs text-slate-500 font-medium mt-0.5">
                             {leave.days_count}{" "}
                             {parseFloat(leave.days_count) === 1
                               ? "day"
                               : "days"}
                           </div>
                         </TableCell>
-                        <TableCell className="py-1.5 px-3 sm:py-2 sm:px-3">
-                          <div className="flex items-center gap-1">
+                        <TableCell className="py-3.5 px-5 align-middle text-left">
+                          <div className="flex items-center gap-1.5">
                             <Badge
                               variant={
                                 leave.leave_type === "Available"
@@ -518,7 +610,7 @@ const LeavesPage = () => {
                                       ? "danger"
                                       : "secondary"
                               }
-                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                              className="text-xs font-semibold px-2.5 py-0.5 rounded-md"
                             >
                               {leave.leave_type === "Available" || !leave.leave_type
                                 ? "Paid Leave"
@@ -526,19 +618,14 @@ const LeavesPage = () => {
                                   ? "Unpaid Leave"
                                   : leave.leave_type}
                             </Badge>
-                            {leave.is_half_day && (
-                              <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-1 py-0.5 rounded-md">
-                                HALF DAY
-                              </span>
-                            )}
                           </div>
                         </TableCell>
-                        <TableCell className="py-1.5 px-3 sm:py-2 sm:px-3">
-                          <p className="text-[11px] text-slate-600 max-w-xs truncate" title={leave.reason}>
+                        <TableCell className="py-3.5 px-5 align-middle text-left">
+                          <p className="text-sm text-slate-700 max-w-xl truncate" title={leave.reason}>
                             {leave.reason}
                           </p>
                         </TableCell>
-                        <TableCell className="py-1.5 px-3 sm:py-2 sm:px-3 text-right">
+                        <TableCell className="py-3.5 px-5 align-middle text-right">
                           <Badge
                             variant={
                               leave.status === "Approved"
@@ -547,7 +634,7 @@ const LeavesPage = () => {
                                   ? "danger"
                                   : "primary"
                             }
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
                           >
                             {leave.status}
                           </Badge>
@@ -560,7 +647,7 @@ const LeavesPage = () => {
             </div>
           </PremiumCard>
         </div>
-      </div>
+      )}
     </div>
   );
 };
